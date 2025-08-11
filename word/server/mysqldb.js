@@ -18,14 +18,57 @@ const dbConfig = {
   password: 'zhangsen',
   database: 'word'
 };
+// 创建数据库连接池
+const pool = mysql.createPool(dbConfig);
 
+// 更新图片URL的接口
+app.put('/api/vocabulary/image/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { img_url } = req.body;
+
+    // 验证输入
+    if (!img_url) {
+      return res.status(400).json({ error: '图片URL不能为空' });
+    }
+
+    // 检查ID是否为数字
+    if (isNaN(id)) {
+      return res.status(400).json({ error: '无效的词汇ID' });
+    }
+
+    // 更新数据库
+    const connection = await pool.getConnection();
+    try {
+      const [result] = await connection.execute(
+        'UPDATE english_vocabularies SET img_url = ? WHERE id = ?',
+        [img_url, id]
+      );
+
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ error: '未找到指定的词汇' });
+      }
+
+      res.json({ 
+        success: true,
+        message: '图片更新成功',
+        affectedRows: result.affectedRows
+      });
+    } finally {
+      connection.release();
+    }
+  } catch (error) {
+    console.error('更新图片出错:', error);
+    res.status(500).json({ error: '服务器内部错误' });
+  }
+});
 // 获取所有用户的API
 app.get('/api/users', async (req, res) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
     
     try {
-      const [rows] = await connection.execute('SELECT * FROM english_vocabularies limit 10');
+      const [rows] = await connection.execute('SELECT * FROM english_vocabularies order by id limit 6');
       res.json({
         success: true,
         data: rows
