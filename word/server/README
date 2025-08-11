@@ -1,0 +1,2 @@
+npm install express mysql2  # 确保依赖已安装
+npm install cors
